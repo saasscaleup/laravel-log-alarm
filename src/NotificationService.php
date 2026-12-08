@@ -92,27 +92,16 @@ class NotificationService
             ]
         ];
 
-        // Initialize the cURL session
-        $ch = curl_init($webhookUrl);
+        try {
+            // Send the request using the HTTP facade (consistent with the Discord and Telegram senders)
+            $response = Http::post($webhookUrl, $data);
 
-        // Set the request method, request body, and options
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: application/json',
-            'Content-Length: ' . strlen(json_encode($data))
-        ]);
-
-        // Execute the request and get the response
-        $result = curl_exec($ch);
-
-        // Close the cURL session
-        curl_close($ch);
-
-        // If the request failed, log the error
-        if ($result === false) {
-            Log::info("LogAlarm::sendSlackNotification->error: " . curl_error($ch));
+            // successful() is true only for a 2xx response, so an HTTP error (e.g. 400 invalid_payload) is logged
+            if (!$response->successful()) {
+                Log::info("LogAlarm::sendSlackNotification->error: " . $response->body());
+            }
+        } catch (\Exception $e) {
+            Log::info("LogAlarm::sendSlackNotification->error: " . $e->getMessage());
         }
     }
 
